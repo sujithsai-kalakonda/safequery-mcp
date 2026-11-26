@@ -1,0 +1,28 @@
+# Core Database & Pooling
+psycopg[binary]>=3.1.18
+psycopg-pool>=3.2.1
+
+# SQL AST Analysis & Validation
+sqlglot>=23.0.0
+
+# Redis State & Handle Cache
+redis>=5.0.0
+
+# API & Web Showcase Server
+fastapi>=0.110.0
+uvicorn>=0.28.0
+pydantic>=2.5.0
+pyyaml>=6.0
+python-dotenv>=1.0.0
+
+# Auth & Tokens
+pyjwt[crypto]>=2.8.0
+
+# Telemetry & Observability
+opentelemetry-api>=1.24.0
+opentelemetry-sdk>=1.24.0
+
+# Testing & Seed Generation
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
+faker>=24.0.0
