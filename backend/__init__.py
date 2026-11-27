@@ -1,0 +1,1 @@
+"""SafeQuery MCP Backend Package."""

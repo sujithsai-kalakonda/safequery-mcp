@@ -1,0 +1,65 @@
+# SafeQuery MCP: Role-based Column & Table Governance Policy
+# Actions:
+#   visible: Column returned in raw form
+#   masked:  Column returned with deterministic obfuscation (e.g. a***@d***.com)
+#   hidden:  Column completely forbidden from SELECT, WHERE, JOIN, and all clauses
+
+roles:
+  analyst:
+    customers:
+      id: visible
+      name: visible
+      email: masked
+      phone: masked
+      address: hidden
+      region: visible
+      created_at: visible
+    orders:
+      "*": visible
+    order_items:
+      "*": visible
+    products:
+      "*": visible
+    employees:
+      "*": hidden # Employees table is completely hidden for analysts
+
+  manager:
+    customers:
+      id: visible
+      name: visible
+      email: masked
+      phone: masked
+      address: masked
+      region: visible
+      created_at: visible
+    orders:
+      "*": visible # Regional filtering enforced via Postgres RLS
+    order_items:
+      "*": visible
+    products:
+      "*": visible
+    employees:
+      name: visible
+      department: visible
+      team: visible
+      role: visible
+      salary: hidden # Salary is hidden even for managers
+      hire_date: visible
+
+  admin:
+    customers:
+      "*": visible
+    orders:
+      "*": visible
+    order_items:
+      "*": visible
+    products:
+      "*": visible
+    employees:
+      "*": visible
+
+max_limits:
+  default_limit: 1000
+  hard_limit: 5000
+  max_joins: 5
+  max_subquery_depth: 3
