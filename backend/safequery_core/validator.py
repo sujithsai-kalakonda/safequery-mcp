@@ -17,7 +17,7 @@ from .policy import PolicyEngine
 DANGEROUS_FUNCTIONS = {
     "pg_sleep", "pg_read_file", "pg_write_file", "pg_ls_dir",
     "set_config", "dblink", "dblink_exec", "query_to_xml",
-    "lo_import", "lo_export", "lo_unlink", "version"
+    "lo_import", "lo_export", "lo_unlink", "version", "currentversion", "repeat"
 }
 
 FORBIDDEN_SCHEMAS = {
@@ -89,8 +89,15 @@ class SQLValidator:
                 retryable=False
             )
 
-        # Check CTEs inside query for data modification (e.g. WITH d AS (DELETE FROM ...))
+        # Check CTEs inside query for recursive loops or data modification
         for with_exp in root.find_all(exp.With):
+            if with_exp.recursive:
+                return ValidationResult(
+                    is_valid=False,
+                    error_code="SQL_RECURSIVE_CTE_FORBIDDEN",
+                    error_message="Recursive CTEs are disallowed to prevent resource exhaustion.",
+                    retryable=False
+                )
             for cte in with_exp.expressions:
                 if not isinstance(cte.this, (exp.Select, exp.Union)):
                     return ValidationResult(
@@ -101,19 +108,31 @@ class SQLValidator:
                     )
 
         # 4. FR-V5: Deny dangerous functions & catalog schemas
-        for func in root.find_all(exp.Anonymous, exp.Func):
-            func_name = func.name.lower()
-            if func_name in DANGEROUS_FUNCTIONS or func_name.startswith("pg_"):
+        for func in root.find_all(exp.Func):
+            func_key = func.key.lower() if func.key else ""
+            func_name = func.name.lower() if hasattr(func, "name") and func.name else ""
+            func_type = type(func).__name__.lower()
+            
+            all_func_names = {func_key, func_name, func_type}
+            if any(name in DANGEROUS_FUNCTIONS or name.startswith("pg_") for name in all_func_names if name):
                 return ValidationResult(
                     is_valid=False,
                     error_code="SQL_DANGEROUS_FUNCTION",
-                    error_message=f"Function '{func_name}' is disallowed for security reasons.",
+                    error_message=f"Function '{func_key or func_name}' is disallowed for security reasons.",
                     retryable=False
                 )
 
         # Check schemas and catalog harvesting
         # Build table alias mapping (e.g. 'p1' -> 'products')
         tables: List[exp.Table] = list(root.find_all(exp.Table))
+        if len(tables) > self.policy.max_limits.get("max_joins", 5):
+            return ValidationResult(
+                is_valid=False,
+                error_code="SQL_EXCESSIVE_TABLES",
+                error_message=f"Query references too many tables ({len(tables)}). Maximum allowed is {self.policy.max_limits.get('max_joins', 5)}.",
+                retryable=True
+            )
+
         referenced_table_names: Set[str] = set()
         table_aliases: Dict[str, str] = {}
 
@@ -147,9 +166,12 @@ class SQLValidator:
                     retryable=True
                 )
 
-        # 5. FR-V4: SELECT * check
+        # 5. FR-V4: SELECT * check (ignoring count(*))
         has_star = False
         for star in root.find_all(exp.Star):
+            # Ignore count(*) as it computes aggregate row count without projecting columns
+            if star.find_ancestor(exp.Count):
+                continue
             has_star = True
             break
 

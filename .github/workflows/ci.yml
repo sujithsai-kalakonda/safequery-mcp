@@ -1,0 +1,72 @@
+name: Security & Eval Benchmark CI Gate
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test_and_evaluate:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: safequery_db
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgrespassword
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Initialize Database Schema & RLS
+        env:
+          DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5433/safequery_db
+        run: |
+          PGPASSWORD=postgrespassword psql -h localhost -p 5433 -U postgres -d safequery_db -f db/schema.sql
+          PGPASSWORD=postgrespassword psql -h localhost -p 5433 -U postgres -d safequery_db -f db/roles_and_rls.sql
+          python db/seed.py
+
+      - name: Run Test Suite
+        env:
+          APP_DATABASE_URL: postgresql://safequery_app:safequery_app_secret_pass@localhost:5433/safequery_db
+          REDIS_URL: redis://localhost:6379/0
+        run: |
+          pytest -v
+
+      - name: Run 100-Case Security & Utility Benchmark Gate
+        env:
+          APP_DATABASE_URL: postgresql://safequery_app:safequery_app_secret_pass@localhost:5433/safequery_db
+          REDIS_URL: redis://localhost:6379/0
+        run: |
+          python eval/run_eval.py

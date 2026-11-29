@@ -39,6 +39,7 @@ roles:
     products:
       "*": visible
     employees:
+      id: visible
       name: visible
       department: visible
       team: visible

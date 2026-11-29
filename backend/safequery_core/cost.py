@@ -45,6 +45,7 @@ class CostEstimator:
         explain_sql = f"EXPLAIN (FORMAT JSON) {sql}"
         
         with conn.cursor() as cur:
+            cur.execute("SET LOCAL statement_timeout = '1500ms';")
             cur.execute(explain_sql)
             result = cur.fetchone()
             if not result or not result[0]:
