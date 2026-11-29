@@ -13,11 +13,9 @@ Verifies JSON-RPC 2.0 lifecycle:
 import json
 import pytest
 from starlette.testclient import TestClient
-from backend.adapters.mcp_server import app
-from backend.safequery_core import AuthManager
+from backend.adapters.mcp_server import app, auth_manager as auth
 
 client = TestClient(app)
-auth = AuthManager()
 
 
 def test_healthcheck():
@@ -186,3 +184,15 @@ def test_mcp_cost_gate_and_approval():
     assert approve_res.status_code == 200
     approve_data = json.loads(approve_res.json()["result"]["content"][0]["text"])
     assert approve_data["status"] == "ready"
+
+
+def test_serve_studio():
+    # Verify both root and /studio serve the studio HTML
+    res_root = client.get("/")
+    assert res_root.status_code == 200
+    assert "SafeQuery MCP" in res_root.text
+
+    res_studio = client.get("/studio")
+    assert res_studio.status_code == 200
+    assert "SafeQuery MCP" in res_studio.text
+

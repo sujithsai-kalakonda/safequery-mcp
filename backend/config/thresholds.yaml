@@ -14,4 +14,3 @@ handles:
   ttl_seconds: 900            # Handles expire after 15 minutes in Redis
   default_page_size: 50
   max_page_size: 200
-  secret_key: "safequery_hmac_handle_signing_secret_key"

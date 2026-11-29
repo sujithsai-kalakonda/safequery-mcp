@@ -9,16 +9,27 @@ import hashlib
 import uuid
 import json
 import os
+import secrets
 from typing import Dict, Any, List, Optional
 import redis
 
-DEFAULT_SECRET_KEY = "safequery_hmac_handle_signing_secret_key"
+
+def _resolve_handle_secret(explicit_secret: Optional[str]) -> bytes:
+    if explicit_secret:
+        return explicit_secret.encode("utf-8")
+    env_secret = os.getenv("HANDLE_SECRET_KEY")
+    if env_secret:
+        return env_secret.encode("utf-8")
+    if os.getenv("ENVIRONMENT", "").lower() == "production" or os.getenv("RENDER"):
+        raise RuntimeError("CRITICAL: HANDLE_SECRET_KEY environment variable is mandatory in production.")
+    # Ephemeral 256-bit cryptographic key for local dev/testing
+    return secrets.token_bytes(32)
 
 
 class HandleStore:
     def __init__(self, redis_url: Optional[str] = None, secret_key: Optional[str] = None, ttl_seconds: int = 900):
         self.redis_url = redis_url or os.getenv("REDIS_URL", "redis://localhost:6379/0")
-        self.secret_key = (secret_key or os.getenv("HANDLE_SECRET_KEY", DEFAULT_SECRET_KEY)).encode("utf-8")
+        self.secret_key = _resolve_handle_secret(secret_key)
         self.ttl_seconds = ttl_seconds
         
         # Connect to Redis with fallback to in-memory dict if Redis unavailable

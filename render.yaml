@@ -1,0 +1,21 @@
+# Render Blueprint Specification (Infrastructure-as-Code)
+# Deploys SafeQuery MCP Server as a high-performance web service.
+
+services:
+  - type: web
+    name: safequery-mcp-server
+    runtime: docker
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8000
+      - key: APP_DATABASE_URL
+        sync: false # Set in Render Dashboard: your Neon Postgres connection string
+      - key: REDIS_URL
+        sync: false # Set in Render Dashboard: your Upstash or cloud Redis string
+      - key: JWT_SECRET_KEY
+        generateValue: true # Render automatically mints a secure 256-bit random secret
+      - key: HANDLE_SECRET_KEY
+        generateValue: true

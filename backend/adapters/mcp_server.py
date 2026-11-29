@@ -12,7 +12,8 @@ Implements the 5 core tools:
 import json
 from typing import Dict, Any, List, Optional
 from fastapi import FastAPI, Request, Header
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
+import os
 from pydantic import BaseModel
 import psycopg
 
@@ -133,6 +134,16 @@ pending_approvals: Dict[str, Dict[str, Any]] = {}
 def healthcheck():
     """Healthcheck endpoint for Render / Cloud Run container probes."""
     return {"status": "healthy", "service": "safequery-mcp", "protocol": "mcp/streamable-http"}
+
+
+@app.get("/")
+@app.get("/studio")
+async def serve_studio():
+    """Serves the interactive SafeQuery MCP Recruiter Studio."""
+    static_file = os.path.join(os.path.dirname(__file__), "static", "index.html")
+    if os.path.exists(static_file):
+        return FileResponse(static_file)
+    return JSONResponse({"status": "running", "service": "safequery-mcp"})
 
 
 def _format_mcp_success(data: Any) -> Dict[str, Any]:
