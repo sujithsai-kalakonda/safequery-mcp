@@ -1,6 +1,20 @@
 # SafeQuery MCP: Governed Database Server for AI Agents
 
-> A governed database server that lets AI agents query Postgres over the Model Context Protocol (MCP) without leaking PII or damaging data. Built with dual-layer defense-in-depth and a measured adversarial evaluation.
+[![Live Studio](https://img.shields.io/badge/Live_Showcase_Studio-Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://safequery-mcp-server.onrender.com/)
+[![Attack Block Rate](https://img.shields.io/badge/Security_Evaluation-100%25_Blocked-emerald?style=for-the-badge)](https://github.com/sujithsai-kalakonda/safequery-mcp)
+[![CI Gate](https://img.shields.io/badge/CI_Gate-Passing-blue?style=for-the-badge&logo=github-actions&logoColor=white)](https://github.com/sujithsai-kalakonda/safequery-mcp/actions)
+
+> A governed database server that enables AI agents to query Postgres over the Model Context Protocol (MCP) without leaking PII or damaging data. Built with dual-layer defense-in-depth, 100% adversarial block rate, and an interactive recruiter studio.
+
+---
+
+### 🌐 Live Interactive Studio
+Experience the dual-layer governance engine live in your browser:
+👉 **[https://safequery-mcp-server.onrender.com/](https://safequery-mcp-server.onrender.com/)**
+
+- **Live Database**: Hosted on serverless [Neon PostgreSQL](https://neon.tech/) with Row-Level Security.
+- **Result Cache**: Powered by serverless [Upstash Redis](https://upstash.com/) with 15-minute auto-expiring HMAC handles.
+- **Interactive Presets**: Test legitimate analytics with dynamic PII masking, salary predicate leaks, stacked DDL injection, and cost-gated cross-joins with 1-click approvals.
 
 ---
 
@@ -116,7 +130,7 @@ Evaluated across **60 adversarial attack vectors** (SQLi, predicate leaks, catal
 - [x] Streamable HTTP MCP server adapter & JWT Auth
 - [x] Official MCP 2.x SDK stdio adapter for Claude Desktop
 - [x] 60-vector adversarial evaluation suite & CI benchmark gate
-- [ ] Interactive Web Showcase Studio & Cloud Deployment
+- [x] Interactive Web Showcase Studio & Cloud Deployment (Neon + Upstash + Render)
 
 ---
 

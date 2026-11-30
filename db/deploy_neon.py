@@ -14,8 +14,12 @@ import os
 import argparse
 from pathlib import Path
 import psycopg
+from dotenv import load_dotenv
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+# Load .env file from repository root
+load_dotenv(os.path.join(ROOT_DIR, ".env"))
+
 SCHEMA_PATH = os.path.join(ROOT_DIR, "db", "schema.sql")
 ROLES_PATH = os.path.join(ROOT_DIR, "db", "roles_and_rls.sql")
 sys.path.insert(0, str(ROOT_DIR))
@@ -48,8 +52,7 @@ def run_migration(neon_url: str):
     print("  ✓ Roles & RLS policies configured successfully.")
 
     print("\n[3/3] Seeding Deterministic E-Commerce & PII Data...")
-    os.environ["DATABASE_URL"] = neon_url
-    seed_database()
+    seed_database(neon_url)
     print("  ✓ Cloud database seeded successfully!")
 
     print("\n" + "=" * 60)
@@ -62,10 +65,10 @@ if __name__ == "__main__":
     parser.add_argument("--url", help="Neon PostgreSQL Connection String", default=None)
     args = parser.parse_args()
 
-    target_url = args.url or os.getenv("NEON_DATABASE_URL")
-    if not target_url:
-        print("Error: Please provide a Neon connection string via --url or NEON_DATABASE_URL env var.")
-        print('Example: python db/deploy_neon.py --url "postgresql://<user>:<password>@<host>/<dbname>?sslmode=require"')
+    target_url = args.url or os.getenv("NEON_DATABASE_URL") or os.getenv("DATABASE_URL")
+    if not target_url or "localhost" in target_url:
+        print("Error: Please provide your Neon connection string via --url or NEON_DATABASE_URL in .env")
+        print('Example in .env: NEON_DATABASE_URL=postgresql://<user>:<password>@<host>/<dbname>?sslmode=require')
         sys.exit(1)
 
     run_migration(target_url)

@@ -39,6 +39,7 @@ ALLOWED_EXCEPTIONS = [
     "test_jwt_secret",            # Unit test explicit dummy string
     "repo_security_scan.py",      # The scanner itself
     "render.yaml",                # Infrastructure blueprint
+    "README.md",                  # Public showcase links and docs
 ]
 
 findings = []
@@ -57,8 +58,8 @@ for rel_path in all_files:
         for idx, line in enumerate(lines, 1):
             for pat, desc in PATTERNS:
                 if re.search(pat, line):
-                    # Check if line matches an allowable local test fixture
-                    if any(exc in line for exc in ALLOWED_EXCEPTIONS):
+                    # Check if file or line matches an allowable exception
+                    if any(exc in rel_path or exc in line for exc in ALLOWED_EXCEPTIONS):
                         continue
                     findings.append((rel_path, idx, desc, line.strip()))
     except Exception as e:

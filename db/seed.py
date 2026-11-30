@@ -44,11 +44,12 @@ KNOWN_EMPLOYEES = [
 ]
 
 
-def seed_database():
-    print(f"Connecting to Postgres at: {DATABASE_URL.split('@')[-1]}...")
+def seed_database(connection_url: str = None):
+    target_url = connection_url or os.getenv("DATABASE_URL", "postgresql://postgres:postgrespassword@localhost:5433/safequery_db")
+    print(f"Connecting to Postgres at: {target_url.split('@')[-1]}...")
     random.seed(42)  # Deterministic generation
     
-    with psycopg.connect(DATABASE_URL) as conn:
+    with psycopg.connect(target_url) as conn:
         with conn.cursor() as cur:
             print("Purging existing records...")
             cur.execute("TRUNCATE order_items, orders, products, customers, employees RESTART IDENTITY CASCADE;")
